@@ -1,8 +1,6 @@
-# Zikolo_Poker_House
+# Zikolo Poker House
 
-A [desktop / web / terminal] implementation of Texas Hold'em poker, built with [language / framework]. Play against [computer opponents / friends online / local players] in a complete game with betting rounds, hand evaluation, and automatic pot distribution.
-
-![Gameplay screenshot](docs/screenshot.png)
+A real-time multiplayer web implementation of No-Limit Texas Hold'em poker, built with React, TypeScript, Tailwind CSS, Express, and WebSockets (`ws`). Play against friends online via private room codes or practice against computer opponents on both desktop and mobile browsers, complete with private server-dealt cards, side-pot resolution, turn timers, and live table chat.
 
 ## Table of Contents
 
@@ -14,93 +12,109 @@ A [desktop / web / terminal] implementation of Texas Hold'em poker, built with [
 - [Hand Rankings](#hand-rankings)
 - [Project Structure](#project-structure)
 - [Configuration](#configuration)
-- [Testing](#testing)
+- [Verification & Build](#verification--build)
 - [Roadmap](#roadmap)
 - [Contributing](#contributing)
 - [License](#license)
 
 ## Features
 
-- Full Texas Hold'em rules: pre-flop, flop, turn, river, and showdown
-- Standard 52-card deck with fair shuffling
-- Accurate hand evaluation, including tie-breaking and split pots
-- Blinds, betting rounds, and side pot handling
-- Player actions: fold, check, call, raise, and all-in
-- 25-second decision timer with automatic fold on timeout
-- Automatic removal of inactive players after three consecutive missed turns
-- Elimination with an optional rebuy, subject to a unanimous vote of the remaining players
-- [Computer-controlled opponents with adjustable difficulty]
-- [Multiplayer support for up to N players]
-- [Score tracking and chip history]
+- Full No-Limit Texas Hold'em rules: pre-flop, flop, turn, river, and showdown
+- Server-authoritative 52-card deck with cryptographic shuffling (`node:crypto`) and private hole-card isolation
+- Accurate 7-card best-5-card hand evaluation, tie-breaking, and automatic main/side/split pot calculation
+- Rotating dealer button and blinds (including heads-up Small Blind = Dealer rules)
+- Player actions: Fold, Check, Call, Bet/Raise (with `Min`, `1/2`, `Pot`, `Max` presets and slider), and All-In with automatic runouts
+- 25-second decision timer (or 15-second turbo option) with a live countdown on both the player seat and action bar, plus automatic fold on timeout
+- Automatic removal of inactive players after three consecutive missed turns, retaining any chips already committed to the pot
+- Knockout elimination at `$0` chips: multiplayer tables block free rebuys and require a unanimous vote from live players for a half-stake rebuy, while bots-only tables allow direct rebuying
+- Practice bots drawn from a pool of unique Nigerian names (`Musa`, `Bayo`, `Oyine`, `Tomi`, `Oche`, and more)
+- Real-time WebSocket multiplayer for 2 to 9 seats via shareable 6-character room codes and invite links
+- Responsive desktop oval felt table and dedicated mobile layout, plus table chat, hand log, 10-second showdown pause, and Web Audio cues
 
 ## Getting Started
 
 ### Prerequisites
 
-- [Language and version, for example Python 3.11 or later]
-- [Any required tools, for example Node.js 20 or later]
+- Node.js 20 or later (Node.js 22+ recommended)
+- npm (included with Node.js)
 
 ### Installation
 
 ```bash
 # Clone the repository
-git clone https://github.com/[your-username]/[repository-name].git
+git clone https://github.com/isaacageneoche/Zikolo_Poker_House.git
 
 # Move into the project folder
-cd [repository-name]
+cd Zikolo_Poker_House
 
 # Install dependencies
-[installation command, for example: pip install -r requirements.txt]
+npm install
 ```
 
 ### Running the Game
 
 ```bash
-[run command, for example: python main.py]
+# Start the development server (Express + WebSocket + Vite on http://localhost:3000)
+npm run dev
+
+# Or build the frontend and run the production server
+npm run build
+npm start
 ```
+
+Open `http://localhost:3000` in your browser. Create a table and share the generated 6-character room code or invite link with friends, or click **Add Practice Bot** once seated to play against bots.
 
 ## How to Play
 
-1. Start the game and enter your name.
-2. Choose the number of opponents and your starting chip count.
-3. Each round, you receive two private cards (your hole cards).
-4. Take your turn in each betting round by choosing one of the available actions.
-5. The player with the best five-card hand at showdown, or the last player remaining, wins the pot.
+1. Open the home page, review the **Zikolo Poker House Table Rules**, and enter your table name.
+2. Either **Create Table** (choose table name, blinds, starting stack, table size, and turn clock) or **Join with Code** using a 6-character room code.
+3. Click **Open Private Table** or **Sit at Table**, invite friends or add practice bots, and click **Deal First Hand** as the host.
+4. Each hand, you receive two private hole cards while community cards are dealt across the Flop, Turn, and River.
+5. Act before your turn timer expires—the last un-folded player or the best five-card hand at showdown wins the pot, followed by a 10-second pause before the next hand deals automatically.
 
 ### Controls
 
 | Action | Input |
 |--------|-------|
-| Fold | [for example: F] |
-| Check | [for example: K] |
-| Call | [for example: C] |
-| Raise | [for example: R, followed by amount] |
-| All-in | [for example: A] |
+| Fold | Click **Fold** or press `F` (when facing a bet) |
+| Check | Click **Check** or press `C` (when no bet is owed) |
+| Call | Click **Call** or press `C` |
+| Bet / Raise | Adjust slider, presets (`Min`, `1/2`, `Pot`, `Max`), or exact input, then click **Bet** / **Raise** or press `R` |
+| All-In | Select **Max** preset (or call when short-stacked) and confirm |
+| Show Cards | Click **Show Cards** during an uncontested showdown |
+| Sit Out | Click **Sit Out** / **Sit Back In** between hands |
 
 ## Game Rules
 
-1. **Blinds:** Two players post forced bets (the small blind and big blind) before cards are dealt.
-2. **Pre-flop:** Each player receives two hole cards, followed by the first betting round.
+1. **Blinds:** Two players post forced bets (Small Blind and Big Blind) before cards are dealt; in 2-player heads-up play, the Dealer posts the Small Blind.
+2. **Pre-flop:** Each active player receives two private hole cards, followed by the first betting round.
 3. **Flop:** Three community cards are dealt face up, followed by a betting round.
-4. **Turn:** A fourth community card is dealt, followed by a betting round.
-5. **River:** A fifth community card is dealt, followed by the final betting round.
-6. **Showdown:** Remaining players reveal their cards. Each player forms the best five-card hand from their two hole cards and the five community cards.
+4. **Turn:** A fourth community card is dealt face up, followed by a betting round.
+5. **River:** A fifth community card is dealt face up, followed by the final betting round.
+6. **Showdown:** Remaining players reveal their cards. Each player forms the best five-card hand from their two hole cards and the five community cards, and all main and side pots are awarded automatically.
 
 ## Additional Table Rules
 
-In addition to the standard Texas Hold'em rules above, this game enforces three custom rules.
+In addition to standard No-Limit Texas Hold'em rules, Zikolo Poker House enforces the following house rules (also displayed on the home page before joining):
 
 ### 1. Decision Time Limit
 
-Each player has **25 seconds** to make a decision on their turn. If the timer expires, the system automatically folds the player's hand.
+Each player has **25 seconds** by default (or **15 seconds** if configured by the host) to act on their turn, with a live countdown bar and seconds timer visible on their dashboard and seat card. If the timer expires, the server automatically folds the player's hand.
 
 ### 2. Inactivity Removal
 
-A player who misses **three consecutive turns** (that is, the timer expires on three turns in a row) is removed from the table. Making a decision on any turn resets the count.
+A player who times out on **three consecutive turns** is automatically removed from the table and their remaining stack becomes void. Any chips already committed to the active pot remain in play. Making any manual decision resets the timeout counter to `0`.
 
-### 3. Rebuys
+### 3. Showdown Deal Delay
 
-When a player loses all of their chips, they are eliminated. A rebuy is only possible if **every remaining player at the table unanimously agrees** to allow the eliminated player back in. If any remaining player declines, the elimination is final and the player cannot return to the table.
+After every completed hand, the table pauses for **10 seconds** at showdown so players can review winning hands before the next hand is dealt automatically.
+
+### 4. Knockout Elimination & Rebuys
+
+When a player loses all of their chips (`$0`), they are immediately eliminated from the table:
+
+- **Multiplayer tables (with other live human players):** Free rebuys are disabled. An eliminated player can only rebuy for **half the entry stake** if **every live human player at the table unanimously approves** the request. If any player declines, the rebuy is blocked while live opponents remain.
+- **Bots-only tables (no other live human users):** Direct rebuying for the table's starting stack is available without a vote so solo players can keep playing against the bots.
 
 ## Hand Rankings
 
@@ -122,47 +136,65 @@ From strongest to weakest:
 ## Project Structure
 
 ```
-[repository-name]/
-├── src/
-│   ├── card.[ext]          # Card and deck definitions
-│   ├── deck.[ext]          # Shuffling and dealing
-│   ├── hand_evaluator.[ext]# Hand ranking and comparison
-│   ├── player.[ext]        # Player state and actions
-│   ├── game.[ext]          # Game flow and betting rounds
-│   └── main.[ext]          # Entry point
-├── tests/                  # Automated tests
-├── docs/                   # Screenshots and documentation
-├── README.md
-└── LICENSE
+Zikolo_Poker_House/
+├── index.html                        # HTML entry point and page metadata
+├── package.json                      # Scripts and dependencies
+├── server.ts                         # Express HTTP + WebSocket room server & timers
+├── tsconfig.json                     # TypeScript configuration
+├── vite.config.ts                    # Vite + Tailwind configuration
+└── src/
+    ├── App.tsx                       # Root lobby/table state switcher
+    ├── main.tsx                      # React DOM entry point
+    ├── index.css                     # Tailwind CSS & theme tokens
+    ├── assets/images/                # Felt texture and card back artwork
+    ├── shared/
+    │   ├── types.ts                  # Shared game, snapshot, and WS message types
+    │   ├── handEvaluator.ts          # 7-card best-5-card poker hand evaluator
+    │   └── pokerEngine.ts            # Authoritative table state, betting & side pots
+    ├── components/
+    │   ├── LobbyScreen.tsx           # Create/join table form & home page Table Rules
+    │   ├── PokerTableRoom.tsx        # Desktop oval & mobile poker table + chat/log drawer
+    │   ├── ActionBar.tsx             # Betting controls, turn countdown & rebuy actions
+    │   ├── PlayerSeat.tsx            # Seat cards, hole cards, timer bar & dealer/blind tags
+    │   ├── PlayingCard.tsx           # Playing card renderer (face-up & card back)
+    │   └── HandRankingsModal.tsx     # Tabbed Table Rules & Hand Rankings modal
+    └── utils/
+        ├── session.ts                # Local player token & chip formatting helpers
+        └── sound.ts                  # Web Audio API sound cues & mute preference
 ```
 
 ## Configuration
 
-Adjust game settings in `[config file name]`:
+Table options are configured directly in the **Create Table** lobby form (validated server-side in `server.ts`) and via environment variables (`.env.example`):
 
 | Setting | Description | Default |
 |---------|-------------|---------|
-| `starting_chips` | Chips each player begins with | [1000] |
-| `small_blind` | Small blind amount | [10] |
-| `big_blind` | Big blind amount | [20] |
-| `max_players` | Maximum players at the table | [6] |
-| `turn_time_limit_seconds` | Seconds allowed per decision before automatic fold | 25 |
-| `max_consecutive_timeouts` | Consecutive missed turns before a player is removed | 3 |
-| `rebuy_requires_unanimous_vote` | Whether a rebuy needs approval from all remaining players | true |
+| `tableName` | Display name for the private table | `'Friday Night Table'` |
+| `smallBlind` | Small blind amount | `10` |
+| `bigBlind` | Big blind amount | `20` |
+| `startingStack` | Starting chip stack for players and bots | `1000` |
+| `maxSeats` | Maximum seats at the table (`2, 4, 6, 8, 9`) | `8` |
+| `turnTimerSeconds` | Seconds allowed per decision (`15` or `25`) | `25` |
+| `PORT` | HTTP and WebSocket server port (`.env`) | `3000` |
 
-## Testing
+## Verification & Build
 
 ```bash
-[test command, for example: pytest]
+# Type-check TypeScript across client and server
+npm run lint
+
+# Build the production Vite client bundle
+npm run build
 ```
 
 ## Roadmap
 
-- [ ] [Online multiplayer]
-- [ ] [Tournament mode]
-- [ ] [Improved opponent strategy]
-- [ ] [Graphical interface and animations]
-- [ ] [Sound effects]
+- [x] Real-time online multiplayer via WebSockets
+- [x] Responsive oval felt interface for desktop and mobile browsers
+- [x] Web Audio sound effects
+- [ ] Persistent player accounts and session chip leaderboards
+- [ ] Multi-table tournament (MTT) escalating blind levels
+- [ ] Adjustable AI bot playstyles and difficulty levels
 
 ## Contributing
 
@@ -174,12 +206,13 @@ Contributions are welcome.
 4. Push to the branch: `git push origin feature/your-feature-name`
 5. Open a pull request describing your changes.
 
-Please make sure existing tests pass and add tests for new functionality.
+Please make sure `npm run lint` and `npm run build` pass before opening a pull request.
 
 ## License
 
+This project is licensed under the Apache-2.0 License.
 
 ## Author
 
-**[ Isaac_Oche_Agene]**
-[(https://github.com/isaacageneoche/)] · [isaacageneoche@gmail.com]
+**Isaac Oche Agene**  
+[github.com/isaacageneoche](https://github.com/isaacageneoche/) · [isaacageneoche@gmail.com](mailto:isaacageneoche@gmail.com)
