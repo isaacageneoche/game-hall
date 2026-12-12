@@ -23,7 +23,8 @@ interface ActionBarProps {
   isAutoRunout: boolean;
   eligibleCount: number;
   openSeatCount: number;
-  seatedHumanCount: number;
+  liveHumanCount: number;
+  botCount: number;
   nextHandAt: number | null;
   turnDeadline: number | null;
   turnTimerSeconds: number;
@@ -52,7 +53,8 @@ export function ActionBar({
   isAutoRunout,
   eligibleCount,
   openSeatCount,
-  seatedHumanCount,
+  liveHumanCount,
+  botCount,
   nextHandAt,
   turnDeadline,
   turnTimerSeconds,
@@ -140,6 +142,7 @@ export function ActionBar({
 
   if (!selfPlayer) {
     if (isEliminated) {
+      const isBotsOnlyLive = liveHumanCount === 0 && botCount > 0;
       const halfStake = Math.max(config.bigBlind, Math.floor(config.startingStack / 2));
       const isPendingMyRequest = rebuyRequest?.requesterToken === playerToken;
 
@@ -149,25 +152,43 @@ export function ActionBar({
             <div className="text-center sm:text-left">
               <span className="font-semibold text-rose-300">Eliminated · Out of Chips</span>
               <span className="text-[#a3ada8] ml-2 text-xs sm:text-sm">
-                {rebuyDenied
+                {isBotsOnlyLive
+                  ? 'No other live players are at the table — rebuy to keep playing against the bots.'
+                  : rebuyDenied
                   ? 'Your half-stake rebuy request was declined by the table.'
                   : isPendingMyRequest
                   ? `Waiting for unanimous approval (${rebuyRequest.approvedVoterIds.length}/${rebuyRequest.requiredVoterIds.length}) for ${formatChips(rebuyRequest.amount)}.`
-                  : seatedHumanCount === 0
-                  ? 'No seated players remain to approve a rebuy.'
-                  : `Rebuying requires unanimous approval from all seated players and grants half the entry stake (${formatChips(halfStake)}).`}
+                  : liveHumanCount === 0
+                  ? 'No players remain at the table.'
+                  : `Rebuying requires unanimous approval from all live players and grants half the entry stake (${formatChips(halfStake)}).`}
               </span>
             </div>
 
-            {!rebuyDenied && !rebuyRequest && seatedHumanCount >= 1 && openSeatCount > 0 && (
-              <button
-                type="button"
-                onClick={onRequestRebuy}
-                className="min-h-[38px] px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#111513] text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                <span>Request Half-Stake Rebuy ({formatChips(halfStake)})</span>
-              </button>
+            {isBotsOnlyLive ? (
+              openSeatCount > 0 && (
+                <button
+                  type="button"
+                  onClick={onRequestRebuy}
+                  className="min-h-[38px] px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#111513] text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span>Rebuy ({formatChips(config.startingStack)})</span>
+                </button>
+              )
+            ) : (
+              !rebuyDenied &&
+              !rebuyRequest &&
+              liveHumanCount >= 1 &&
+              openSeatCount > 0 && (
+                <button
+                  type="button"
+                  onClick={onRequestRebuy}
+                  className="min-h-[38px] px-4 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-[#111513] text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span>Request Half-Stake Rebuy ({formatChips(halfStake)})</span>
+                </button>
+              )
             )}
           </div>
         </div>

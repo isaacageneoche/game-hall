@@ -852,7 +852,8 @@ export function PokerTableRoom({
         isAutoRunout={table.isAutoRunout}
         eligibleCount={eligibleCount}
         openSeatCount={table.config.maxSeats - table.players.length}
-        seatedHumanCount={table.players.filter((p) => !p.isBot).length}
+        liveHumanCount={table.players.filter((p) => !p.isBot && p.isConnected).length}
+        botCount={table.players.filter((p) => p.isBot).length}
         nextHandAt={table.nextHandAt}
         turnDeadline={table.turnDeadline}
         turnTimerSeconds={table.config.turnTimerSeconds}

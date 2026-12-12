@@ -78,8 +78,8 @@ export const HOUSE_TABLE_RULES = [
   },
   {
     index: '04.',
-    title: 'Knockout Elimination & Half-Stake Rebuy Vote',
-    body: 'After each hand, the table pauses for 10 seconds before dealing the next hand. Any player who loses all their chips is immediately eliminated from the table; free rebuys are disabled, and an eliminated player can only rebuy for half the entry stake if every seated player unanimously agrees.',
+    title: 'Knockout Elimination & Rebuy Rules',
+    body: 'After each hand, the table pauses for 10 seconds before dealing the next hand. Any player who loses all their chips is immediately eliminated; at multiplayer tables, free rebuys are disabled and an eliminated player can only rebuy for half the entry stake if every live player unanimously agrees. When playing against bots with no other live users at the table, direct rebuy is available.',
   },
 ];
 

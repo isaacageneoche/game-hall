@@ -153,9 +153,7 @@ function reassignHostIfNeeded(table: ServerTable): void {
   const nextHuman =
     table.players.find((p) => !p.isBot && p.isConnected) ??
     table.players.find((p) => !p.isBot);
-  if (nextHuman) {
-    table.hostId = nextHuman.id;
-  }
+  table.hostId = nextHuman ? nextHuman.id : '';
 }
 
 function syncEliminatedSockets(ctx: RoomContext, prevPlayers: ServerPlayer[]): void {
@@ -549,6 +547,43 @@ async function startServer(): Promise<void> {
           sendJson(ws, { type: 'error', message: 'Only eliminated players can request a rebuy.' });
           return;
         }
+        if (findOpenSeat(table) === null) {
+          sendJson(ws, { type: 'error', message: 'No open seats available for rebuy.' });
+          return;
+        }
+
+        const liveOtherHumans = table.players.filter((p) => !p.isBot && p.isConnected);
+        const hasBots = table.players.some((p) => p.isBot);
+
+        // Bots-only table (no other live human users): allow direct rebuy without voting
+        if (liveOtherHumans.length === 0 && hasBots) {
+          table.rebuyRequest = null;
+          table.eliminatedTokens.delete(socketMeta.playerToken);
+          table.declinedRebuyTokens.delete(socketMeta.playerToken);
+
+          const reSeated = getOrCreatePlayerInSeat(
+            table,
+            socketMeta.playerToken,
+            socketMeta.playerName
+          );
+          if (!reSeated) {
+            sendJson(ws, { type: 'error', message: 'Could not seat rebuy player.' });
+            return;
+          }
+          for (const meta of ctx.sockets.values()) {
+            if (meta.playerToken === socketMeta.playerToken) {
+              meta.playerId = reSeated.id;
+            }
+          }
+          reassignHostIfNeeded(table);
+          addLog(
+            table,
+            `${reSeated.name} rebought for $${table.config.startingStack} (bots-only table)`
+          );
+          broadcastRoomState(ctx);
+          return;
+        }
+
         if (table.declinedRebuyTokens.has(socketMeta.playerToken)) {
           sendJson(ws, {
             type: 'error',
@@ -563,15 +598,10 @@ async function startServer(): Promise<void> {
           });
           return;
         }
-        if (findOpenSeat(table) === null) {
-          sendJson(ws, { type: 'error', message: 'No open seats available for rebuy.' });
-          return;
-        }
-        const seatedHumans = table.players.filter((p) => !p.isBot);
-        if (seatedHumans.length === 0) {
+        if (liveOtherHumans.length === 0) {
           sendJson(ws, {
             type: 'error',
-            message: 'No seated players remain to approve a rebuy.',
+            message: 'No live players remain to approve a rebuy.',
           });
           return;
         }
@@ -584,7 +614,7 @@ async function startServer(): Promise<void> {
           requesterToken: socketMeta.playerToken,
           requesterName: socketMeta.playerName,
           amount: halfStake,
-          requiredVoterIds: seatedHumans.map((p) => p.id),
+          requiredVoterIds: liveOtherHumans.map((p) => p.id),
           approvedVoterIds: [],
           declinedVoterIds: [],
           createdAt: Date.now(),
