@@ -178,7 +178,6 @@ Please make sure existing tests pass and add tests for new functionality.
 
 ## License
 
-This project is licensed under the [Google play] License. See the [LICENSE](LICENSE) file for details.
 
 ## Author
 
